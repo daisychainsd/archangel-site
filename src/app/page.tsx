@@ -1,8 +1,15 @@
-import { BUCKETS, FEATURED_WORK } from "@/lib/data";
+import { getServices, getFeaturedProjects } from "@/lib/data";
 import { Reveal } from "@/components/reveal";
-import { Placeholder } from "@/components/placeholder";
+import Image from "next/image";
 
-export default function Home() {
+export const revalidate = 60; // revalidate data every 60 seconds
+
+export default async function Home() {
+  const [services, featuredProjects] = await Promise.all([
+    getServices(),
+    getFeaturedProjects(),
+  ]);
+
   return (
     <div className="frame">
       <main>
@@ -15,79 +22,109 @@ export default function Home() {
         </section>
 
         {/* ============ SELECTED WORKS ============ */}
-        <section id="selected-works" style={{ marginTop: 56 }}>
-          <header className="section-head">
-            <div className="num"></div>
-            <div className="title">Selected Works</div>
-            <div className="aside"></div>
-          </header>
+        {featuredProjects.length > 0 && (
+          <section id="selected-works" style={{ marginTop: 56 }}>
+            <header className="section-head">
+              <div className="title">Selected Works</div>
+            </header>
 
-          <div className="work-grid">
-            {FEATURED_WORK.map((w, i) => (
-              <Reveal key={i} className={`work-tile ${w.k[1]}`}>
-                <div className={`placeholder ${w.k[0]}`}>
-                  <div className="top">
-                    <span>PROJECT</span>
-                    <span></span>
+            <div className="work-grid">
+              {featuredProjects.map((w) => (
+                <Reveal key={w.id} className={`work-tile ${w.variant.size}`}>
+                  {w.cover_url ? (
+                    <div
+                      style={{
+                        position: "relative",
+                        width: "100%",
+                        height: "100%",
+                      }}
+                    >
+                      <Image
+                        src={w.cover_url}
+                        alt={w.title}
+                        fill
+                        style={{ objectFit: "cover" }}
+                        sizes="(max-width: 820px) 50vw, 33vw"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`placeholder ${w.variant.color}`}>
+                      <div className="top">
+                        <span>PROJECT</span>
+                        <span></span>
+                      </div>
+                      <div
+                        className="big"
+                        style={{
+                          position: "absolute",
+                          bottom: 14,
+                          left: 14,
+                        }}
+                      >
+                        {w.title.toUpperCase()}
+                      </div>
+                      <div
+                        className="mono mono-sm"
+                        style={{
+                          position: "absolute",
+                          bottom: 14,
+                          right: 14,
+                        }}
+                      >
+                        {w.year}
+                      </div>
+                    </div>
+                  )}
+                  <div className="tile-meta">
+                    <span className="tile-title">{w.title}</span>
+                    <span className="tile-yr">
+                      {(w.service as { name?: string } | null)?.name ??
+                        ""}{" "}
+                      / {w.year}
+                    </span>
                   </div>
-                  <div
-                    className="big"
-                    style={{ position: "absolute", bottom: 14, left: 14 }}
-                  >
-                    {w.p.toUpperCase()}
-                  </div>
-                  <div
-                    className="mono mono-sm"
-                    style={{ position: "absolute", bottom: 14, right: 14 }}
-                  >
-                    {w.yr}
-                  </div>
-                </div>
-                <div className="tile-meta">
-                  <span className="tile-title">{w.p}</span>
-                  <span className="tile-yr">
-                    {w.b} / {w.yr}
-                  </span>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ============ SERVICES FOR HIRE ============ */}
-        <section id="services" style={{ marginTop: 96 }}>
-          <header className="section-head section-bar">
-            <div className="num"></div>
-            <div className="title">Services for Hire</div>
-            <div className="aside"></div>
-          </header>
+        {services.length > 0 && (
+          <section id="services" style={{ marginTop: 96 }}>
+            <header className="section-head section-bar">
+              <div className="title">Services for Hire</div>
+            </header>
 
-          <div className="buckets">
-            {BUCKETS.map((b) => (
-              <div key={b.slug} className="bucket-row" data-hover="true">
-                <div className="num"></div>
-                <div className="name">{b.name}</div>
-                <div className="desc">{b.summary}</div>
-                <div className="bucket-arrow"></div>
-              </div>
-            ))}
-          </div>
-        </section>
+            <div className="buckets">
+              {services.map((b) => (
+                <div
+                  key={b.slug}
+                  className="bucket-row"
+                  data-hover="true"
+                >
+                  <div className="num"></div>
+                  <div className="name">{b.name}</div>
+                  <div className="desc">{b.summary}</div>
+                  <div className="bucket-arrow"></div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ============ ABOUT ============ */}
         <section id="about" style={{ marginTop: 96 }}>
           <header className="section-head section-bar">
-            <div className="num"></div>
             <div className="title">About, briefly</div>
-            <div className="aside"></div>
           </header>
 
           <div className="about">
             <div className="side"></div>
             <div className="body">
-              Archangel is a small studio that <em>art-directs careers</em> the
-              way magazines art-direct issues — assigned, edited, printed and
-              rotated. We work with DJs, rappers and producers across six
+              Archangel is a small studio that <em>art-directs careers</em>{" "}
+              the way magazines art-direct issues — assigned, edited, printed
+              and rotated. We work with DJs, rappers and producers across six
               service buckets, from cover-out to stage-front.{" "}
               <span className="pin">
                 No retainers, no decks for decks&apos; sake.
@@ -119,7 +156,9 @@ export default function Home() {
         </div>
         <div className="col">
           <h6>Contact</h6>
-          <a href="mailto:studio@archangel.example">studio@archangel.example</a>
+          <a href="mailto:studio@archangel.example">
+            studio@archangel.example
+          </a>
           <a href="tel:">+1 (000) 000-0000</a>
           <p className="meta" style={{ marginTop: 10 }}>
             NYC / LA / EU
