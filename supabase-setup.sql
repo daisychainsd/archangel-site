@@ -26,13 +26,14 @@ create table public.projects (
   created_at timestamptz default now()
 );
 
--- 3. Project images (multiple images per project)
-create table public.project_images (
+-- 3. Project media (images and videos per project)
+create table public.project_media (
   id uuid default gen_random_uuid() primary key,
   project_id uuid references public.projects(id) on delete cascade,
   storage_path text not null,
   alt_text text,
   is_cover boolean default false,
+  type text default 'image',
   sort_order int default 0,
   created_at timestamptz default now()
 );
@@ -60,7 +61,7 @@ create table public.proposals (
 -- Enable RLS on all tables
 alter table public.services enable row level security;
 alter table public.projects enable row level security;
-alter table public.project_images enable row level security;
+alter table public.project_media enable row level security;
 alter table public.proposals enable row level security;
 
 -- Public can READ services, projects, and images
@@ -70,7 +71,7 @@ create policy "Public can view services" on public.services
 create policy "Public can view projects" on public.projects
   for select using (true);
 
-create policy "Public can view project images" on public.project_images
+create policy "Public can view project media" on public.project_media
   for select using (true);
 
 -- Public can INSERT proposals (form submissions)
